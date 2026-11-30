@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+/* Light Mode: Anodized Aluminum (Teenage Engineering + JSR) */
+[data-theme="light"] {
+  --bg-canvas: #F1F3F6;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #E5E8EE;
+  --ink-main: #0F1115;
+  --ink-muted: #525866;
+  --border-line: rgba(15, 17, 21, 0.14);
+  --border-strong: #0F1115;
+  --accent: #FF4D00;
+  --accent-fg: #FFFFFF;
+  --status-ok: #16A34A;
+}
+
+/* Dark Mode: Matte Obsidian (Linear + Hardware Bench) */
+[data-theme="dark"] {
+  --bg-canvas: #0D0E11;
+  --bg-surface: #15171C;
+  --bg-elevated: #1E2128;
+  --ink-main: #F2F4F7;
+  --ink-muted: #8E95A5;
+  --border-line: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --accent: #FF5500;
+  --accent-fg: #FFFFFF;
+  --status-ok: #10B981;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-main);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
