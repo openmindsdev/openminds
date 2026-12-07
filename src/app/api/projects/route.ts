@@ -1,17 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
-    if (!session?.user?.email) {
-      return NextResponse.json({ error: "You must be signed in to submit a project." }, { status: 401 });
-    }
-
     const { repoUrl, category, subdomain, installCmd } = await req.json();
 
-    // Extract owner/repo from GitHub URL (e.g., https://github.com)
     const match = String(repoUrl || "").trim().match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git|\/|$)/i);
     if (!match) {
       return NextResponse.json({ error: "Enter a valid public GitHub repository URL." }, { status: 400 });
@@ -19,7 +12,6 @@ export async function POST(req: Request) {
 
     const [, owner, repoName] = match;
 
-    // Fetch live metadata from GitHub REST API
     const ghRes = await fetch(`https://github.com{owner}/${repoName}`, {
       headers: { Accept: "application/vnd.github+json" },
     });
@@ -30,13 +22,7 @@ export async function POST(req: Request) {
 
     const ghData = await ghRes.json();
 
-    // Look up submitting user & check if they are an admin
-    const userRows = await sql`
-      SELECT id, role FROM users WHERE email = ${session.user.email} LIMIT 1
-    `;
-    const dbUser = userRows.at(0);
-    const initialStatus = dbUser?.role === "admin" ? "approved" : "pending";
-
+    const initialStatus = "pending";
     const slug = repoName.toLowerCase().replace(/[^a-z0-9-]/g, "-");
     const cleanSubdomain = subdomain?.trim()
       ? subdomain.trim().replace(/^https?:\/\//, "")
@@ -65,7 +51,7 @@ export async function POST(req: Request) {
         'v1.0.0',
         false,
         ${initialStatus},
-        ${dbUser?.id || null}
+        ${null}
       )
       ON CONFLICT (github_id) DO NOTHING
     `;

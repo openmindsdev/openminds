@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import AdminConsole, { AdminRepo } from "@/components/AdminConsole";
 import VoxelCore from "@/components/VoxelCore";
@@ -8,30 +6,6 @@ import VoxelCore from "@/components/VoxelCore";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const session = await auth();
-  if (!session?.user?.email) redirect("/auth");
-
-  const userRows = await sql`
-    SELECT role FROM users WHERE email = ${session.user.email} LIMIT 1
-  `;
-
-  if (userRows.at(0)?.role !== "admin") {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 font-mono text-center">
-        <div className="max-w-md p-8 rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="text-[var(--accent)] font-bold text-xs mb-2">ERR // 403_FORBIDDEN</div>
-          <h1 className="font-display text-2xl font-bold mb-3">Admin Clearance Required</h1>
-          <p className="text-xs text-[var(--ink-muted)] mb-6">
-            Your account ({session.user.email}) currently has <span className="text-[var(--ink-main)]">member</span> privileges.
-          </p>
-          <Link href="/" className="px-5 py-2.5 rounded-xl bg-[var(--ink-main)] text-[var(--bg-canvas)] text-xs font-bold">
-            ← RETURN HOME
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   const repos = (await sql`
     SELECT id, name, slug, repo_url, subdomain, category, status, is_featured, stars
     FROM repositories

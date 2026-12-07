@@ -5,9 +5,7 @@ import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
 
 interface HardwareNavbarProps {
-  userName?: string | null;
   repoCount: number;
-  signOutAction?: () => Promise<void>;
 }
 
 const KEYS = [
@@ -16,11 +14,7 @@ const KEYS = [
   { id: "03", label: "PUBLISH", code: "GIT.ADD", href: "/submit" },
 ];
 
-export default function HardwareNavbar({
-  userName,
-  repoCount,
-  signOutAction,
-}: HardwareNavbarProps) {
+export default function HardwareNavbar({ repoCount }: HardwareNavbarProps) {
   const [activeKey, setActiveKey] = useState("01");
   const [dialAngle, setDialAngle] = useState(35);
 
@@ -32,9 +26,9 @@ export default function HardwareNavbar({
   return (
     <header className="sticky top-0 z-40 w-full bg-[var(--bg-canvas)]/90 backdrop-blur-xl border-b-2 border-[var(--border-strong)]">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-        {/* Top Row: Brand Encoder + Live OLED Telemetry Screen + Auth/Theme */}
+        {/* Top Row: Brand Encoder + Live OLED Telemetry Screen + Theme */}
         <div className="flex items-center justify-between gap-3">
-          {/* Left: Physical Rotary Encoder + Brand Stamp */}
+          {/* Left: Physical Rotary Encoder + Brand Stamp + Logo */}
           <Link
             href="/"
             onClick={() => setDialAngle((d) => d + 45)}
@@ -50,12 +44,19 @@ export default function HardwareNavbar({
               </div>
             </div>
 
-            <div>
-              <div className="font-display font-extrabold text-lg sm:text-xl tracking-tight leading-none">
-                openminds
-              </div>
-              <div className="font-mono text-[10px] text-[var(--ink-muted)] mt-1">
-                TECHMINDS // HW-01
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/logo.png"
+                alt="openminds logo"
+                className="w-7 h-7 rounded-md object-contain"
+              />
+              <div>
+                <div className="font-display font-extrabold text-lg sm:text-xl tracking-tight leading-none">
+                  openminds
+                </div>
+                <div className="font-mono text-[10px] text-[var(--ink-muted)] mt-1">
+                  TECHMINDS // HW-01
+                </div>
               </div>
             </div>
           </Link>
@@ -107,38 +108,11 @@ export default function HardwareNavbar({
             </nav>
           </div>
 
-          {/* Right: Theme Switch + Access Key */}
+          {/* Right: Theme Switch */}
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-2xl bg-[var(--bg-surface)] border-2 border-[var(--border-strong)] border-b-4">
               <ThemeToggle />
             </div>
-
-                        {userName && signOutAction ? (
-              <div className="flex items-center gap-2.5">
-                <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] font-mono text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-[var(--status-ok)]" />
-                  <span className="font-bold max-w-[110px] truncate">
-                    {userName.split("@").at(0)}
-                  </span>
-                </div>
-                <form action={signOutAction}>
-                  <button
-                    type="submit"
-                    className="px-4 py-3 rounded-2xl font-mono text-xs font-bold uppercase bg-[var(--bg-surface)] border-2 border-[var(--border-strong)] border-b-4 hover:border-[var(--accent)] hover:text-[var(--accent)] active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer"
-                  >
-                    EXIT
-                  </button>
-                </form>
-              </div>
-            ) : (
-
-              <Link
-                href="/auth"
-                className="px-5 py-3 rounded-2xl font-mono text-xs font-bold uppercase bg-[var(--ink-main)] text-[var(--bg-canvas)] border-2 border-[var(--ink-main)] border-b-4 border-b-[var(--accent)] hover:bg-[var(--accent)] hover:text-white active:translate-y-0.5 active:border-b-2 transition-all"
-              >
-                SIGN IN
-              </Link>
-            )}
           </div>
         </div>
 

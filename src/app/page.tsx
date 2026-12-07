@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { auth, signOut } from "@/auth";
 import { sql } from "@/lib/db";
 import HardwareNavbar from "@/components/HardwareNavbar";
 import VoxelCore from "@/components/VoxelCore";
@@ -8,8 +7,6 @@ import SpatialStore, { Repository } from "@/components/SpatialStore";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const session = await auth();
-
   const repos = (await sql`
     SELECT id, slug, name, description, category, language, license,
            stars, forks, open_issues, repo_url, subdomain, install_cmd, latest_release
@@ -28,20 +25,12 @@ export default async function HomePage() {
   const totalRepos = statsRows.at(0)?.total_repos ?? repos.length;
   const totalStars = statsRows.at(0)?.total_stars ?? 0;
 
-  async function handleSignOut() {
-    "use server";
-    await signOut({ redirectTo: "/" });
-  }
-
   return (
     <div className="min-h-screen flex flex-col relative">
       <VoxelCore />
 
-      <HardwareNavbar
-        userName={session?.user?.name || session?.user?.email}
-        repoCount={totalRepos}
-        signOutAction={handleSignOut}
-      />
+      <HardwareNavbar repoCount={totalRepos} />
+
       {/* Hero Stage */}
       <section className="relative z-10 border-b border-[var(--border-strong)]">
         <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">

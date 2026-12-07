@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { auth, signOut } from "@/auth";
 import { sql } from "@/lib/db";
 import HardwareNavbar from "@/components/HardwareNavbar";
 import VoxelCore from "@/components/VoxelCore";
@@ -14,7 +13,6 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const session = await auth();
 
   const rows = (await sql`
     SELECT id, slug, name, description, category, language, license,
@@ -30,19 +28,11 @@ export default async function ProjectDetailPage({
   const countRows = await sql`SELECT COUNT(*)::int AS count FROM repositories WHERE status = 'approved'`;
   const repoCount = countRows.at(0)?.count ?? 0;
 
-  async function handleSignOut() {
-    "use server";
-    await signOut({ redirectTo: "/" });
-  }
   return (
     <div className="min-h-screen flex flex-col relative">
       <VoxelCore />
 
-      <HardwareNavbar
-        userName={session?.user?.name || session?.user?.email}
-        repoCount={repoCount}
-        signOutAction={handleSignOut}
-      />
+      <HardwareNavbar repoCount={repoCount} />
 
       <main className="flex-1 relative z-10 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10">
         {/* Back Breadcrumb */}
