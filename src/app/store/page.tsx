@@ -1,4 +1,4 @@
-import { sql } from "@/lib/db";
+import { getReposCollection } from "@/lib/db";
 import HardwareNavbar from "@/components/HardwareNavbar";
 import VoxelCore from "@/components/VoxelCore";
 import SpatialStore, { Repository } from "@/components/SpatialStore";
@@ -6,13 +6,17 @@ import SpatialStore, { Repository } from "@/components/SpatialStore";
 export const dynamic = "force-dynamic";
 
 export default async function StorePage() {
-  const repos = (await sql`
-    SELECT id, slug, name, description, category, language, license,
-           stars, forks, open_issues, repo_url, subdomain, install_cmd, latest_release
-    FROM repositories
-    WHERE status = 'approved'
-    ORDER BY is_featured DESC, stars DESC
-  `) as Repository[];
+  const col = await getReposCollection();
+  const docs = await col
+    .find({ status: "approved" })
+    .sort({ is_featured: -1, stars: -1 })
+    .toArray();
+
+  const repos = docs.map((d) => ({
+    ...d,
+    id: d._id.toString(),
+    _id: undefined,
+  })) as unknown as Repository[];
 
   return (
     <div className="min-h-screen flex flex-col relative">

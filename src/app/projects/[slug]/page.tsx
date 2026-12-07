@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { sql } from "@/lib/db";
+import { getReposCollection } from "@/lib/db";
 import HardwareNavbar from "@/components/HardwareNavbar";
 import VoxelCore from "@/components/VoxelCore";
 import { Repository } from "@/components/SpatialStore";
@@ -13,20 +13,18 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const col = await getReposCollection();
 
-  const rows = (await sql`
-    SELECT id, slug, name, description, category, language, license,
-           stars, forks, open_issues, repo_url, subdomain, install_cmd, latest_release
-    FROM repositories
-    WHERE slug = ${slug} AND status = 'approved'
-    LIMIT 1
-  `) as Repository[];
+  const doc = await col.findOne({ slug, status: "approved" });
+  if (!doc) notFound();
 
-  const repo = rows.at(0);
-  if (!repo) notFound();
+  const repo = {
+    ...doc,
+    id: doc._id.toString(),
+    _id: undefined,
+  } as unknown as Repository;
 
-  const countRows = await sql`SELECT COUNT(*)::int AS count FROM repositories WHERE status = 'approved'`;
-  const repoCount = countRows.at(0)?.count ?? 0;
+  const repoCount = await col.countDocuments({ status: "approved" });
 
   return (
     <div className="min-h-screen flex flex-col relative">

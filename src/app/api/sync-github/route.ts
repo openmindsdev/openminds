@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { getReposCollection } from "@/lib/db";
 
 export async function GET() {
   try {
-    const org = process.env.GITHUB_ORG || "openminds";
+    const org = process.env.GITHUB_ORG || "openmindsdev";
     const ghToken = process.env.GITHUB_ADMIN_TOKEN;
 
     const headers: Record<string, string> = {
@@ -13,7 +13,6 @@ export async function GET() {
       headers.Authorization = `Bearer ${ghToken}`;
     }
 
-    // Fetch public repositories from your GitHub Organization (or user account fallback)
     let res = await fetch(`https://github.com{org}/repos?per_page=100&type=public`, {
       headers,
       cache: "no-store",
@@ -34,6 +33,7 @@ export async function GET() {
     }
 
     const repos = await res.json();
+    const col = await getReposCollection();
     let synced = 0;
 
     for (const r of repos) {
@@ -44,36 +44,34 @@ export async function GET() {
         ? String(r.homepage).replace(/^https?:\/\//, "").replace(/\/$/, "")
         : `${slug}.openminds.dev`;
 
-      await sql`
-        INSERT INTO repositories (
-          github_id, slug, name, description, category, language, license,
-          stars, forks, open_issues, repo_url, subdomain, status, updated_at
-        )
-        VALUES (
-          ${r.id},
-          ${slug},
-          ${r.name},
-          ${r.description || "Official OpenMinds open-source repository."},
-          'core',
-          ${r.language || "Multi"},
-          ${r.license?.spdx_id || "MIT"},
-          ${r.stargazers_count || 0},
-          ${r.forks_count || 0},
-          ${r.open_issues_count || 0},
-          ${r.html_url},
-          ${subdomain},
-          'approved',
-          NOW()
-        )
-        ON CONFLICT (github_id) DO UPDATE SET
-          description = COALESCE(EXCLUDED.description, repositories.description),
-          language = EXCLUDED.language,
-          stars = EXCLUDED.stars,
-          forks = EXCLUDED.forks,
-          open_issues = EXCLUDED.open_issues,
-          repo_url = EXCLUDED.repo_url,
-          updated_at = NOW()
-      `;
+      await col.updateOne(
+        { github_id: r.id },
+        {
+          $set: {
+            description: r.description || "Official OpenMinds open-source repository.",
+            language: r.language || "Multi",
+            stars: r.stargazers_count || 0,
+            forks: r.forks_count || 0,
+            open_issues: r.open_issues_count || 0,
+            repo_url: r.html_url,
+            updated_at: new Date(),
+          },
+          $setOnInsert: {
+            github_id: r.id,
+            slug,
+            name: r.name,
+            category: "core",
+            license: r.license?.spdx_id || "MIT",
+            subdomain,
+            install_cmd: null,
+            latest_release: "v1.0.0",
+            is_featured: false,
+            status: "approved",
+            created_at: new Date(),
+          },
+        },
+        { upsert: true }
+      );
       synced++;
     }
 

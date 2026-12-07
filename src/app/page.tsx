@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getReposCollection } from "@/lib/db";
 import HardwareNavbar from "@/components/HardwareNavbar";
 import VoxelCore from "@/components/VoxelCore";
 import SpatialStore, { Repository } from "@/components/SpatialStore";
@@ -7,23 +7,26 @@ import SpatialStore, { Repository } from "@/components/SpatialStore";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const repos = (await sql`
-    SELECT id, slug, name, description, category, language, license,
-           stars, forks, open_issues, repo_url, subdomain, install_cmd, latest_release
-    FROM repositories
-    WHERE status = 'approved' AND is_featured = true
-    ORDER BY stars DESC
-    LIMIT 6
-  `) as Repository[];
+  const col = await getReposCollection();
 
-  const statsRows = await sql`
-    SELECT COUNT(*)::int AS total_repos, COALESCE(SUM(stars), 0)::int AS total_stars
-    FROM repositories
-    WHERE status = 'approved'
-  `;
+  const featuredDocs = await col
+    .find({ status: "approved", is_featured: true })
+    .sort({ stars: -1 })
+    .limit(6)
+    .toArray();
 
-  const totalRepos = statsRows.at(0)?.total_repos ?? repos.length;
-  const totalStars = statsRows.at(0)?.total_stars ?? 0;
+  const approvedDocs = await col
+    .find({ status: "approved" }, { projection: { stars: 1 } })
+    .toArray();
+
+  const repos = featuredDocs.map((d) => ({
+    ...d,
+    id: d._id.toString(),
+    _id: undefined,
+  })) as unknown as Repository[];
+
+  const totalRepos = approvedDocs.length;
+  const totalStars = approvedDocs.reduce((sum, d) => sum + Number(d.stars ?? 0), 0);
 
   return (
     <div className="min-h-screen flex flex-col relative">

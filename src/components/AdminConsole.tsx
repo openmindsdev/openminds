@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export interface AdminRepo {
-  id: number;
+  id: string;
   name: string;
   slug: string;
   repo_url: string;
@@ -17,13 +17,13 @@ export interface AdminRepo {
 
 export default function AdminConsole({ repos }: { repos: AdminRepo[] }) {
   const router = useRouter();
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [syncMsg, setSyncMsg] = useState("");
 
   const pending = repos.filter((r) => r.status === "pending");
   const approved = repos.filter((r) => r.status === "approved");
 
-  async function runAction(id: number, action: "approve" | "reject" | "toggle_featured") {
+  async function runAction(id: string, action: "approve" | "reject" | "toggle_featured") {
     setBusyId(id);
     try {
       await fetch("/api/admin/projects", {
@@ -66,6 +66,7 @@ export default function AdminConsole({ repos }: { repos: AdminRepo[] }) {
           SYNC GITHUB ORG ↻
         </button>
       </div>
+
       {/* Pending Approval Queue */}
       <section className="rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] overflow-hidden">
         <div className="px-6 py-3.5 bg-[var(--bg-elevated)] border-b border-[var(--border-line)] flex items-center justify-between font-mono text-xs">

@@ -1,29 +1,29 @@
 import { NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { ObjectId } from "mongodb";
+import { getReposCollection } from "@/lib/db";
 
 export async function POST(req: Request) {
   try {
     const { id, action } = await req.json();
+    const col = await getReposCollection();
+    const filter = { _id: new ObjectId(String(id)) };
 
     if (action === "reject") {
-      await sql`DELETE FROM repositories WHERE id = ${id}`;
+      await col.deleteOne(filter);
       return NextResponse.json({ ok: true });
     }
 
     if (action === "toggle_featured") {
-      await sql`
-        UPDATE repositories
-        SET is_featured = NOT is_featured
-        WHERE id = ${id}
-      `;
+      const repo = await col.findOne(filter);
+      if (!repo) {
+        return NextResponse.json({ error: "Repo not found" }, { status: 404 });
+      }
+      await col.updateOne(filter, { $set: { is_featured: !repo.is_featured } });
       return NextResponse.json({ ok: true });
     }
 
     if (action === "approve") {
-      const repoRows = await sql`
-        SELECT repo_url FROM repositories WHERE id = ${id} LIMIT 1
-      `;
-      const repo = repoRows.at(0);
+      const repo = await col.findOne(filter);
       if (!repo) {
         return NextResponse.json({ error: "Repo not found" }, { status: 404 });
       }
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       let finalRepoUrl = repo.repo_url;
       const match = String(repo.repo_url).match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git|\/|$)/i);
       const ghToken = process.env.GITHUB_ADMIN_TOKEN;
-      const targetOrg = process.env.GITHUB_ORG || "openminds";
+      const targetOrg = process.env.GITHUB_ORG || "openmindsdev";
 
       if (match && ghToken && match.at(1)?.toLowerCase() !== targetOrg.toLowerCase()) {
         const [, owner, repoName] = match;
@@ -51,11 +51,9 @@ export async function POST(req: Request) {
         }
       }
 
-      await sql`
-        UPDATE repositories
-        SET status = 'approved', repo_url = ${finalRepoUrl}
-        WHERE id = ${id}
-      `;
+      await col.updateOne(filter, {
+        $set: { status: "approved", repo_url: finalRepoUrl },
+      });
 
       return NextResponse.json({ ok: true, repoUrl: finalRepoUrl });
     }

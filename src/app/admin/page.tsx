@@ -1,16 +1,25 @@
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getReposCollection } from "@/lib/db";
 import AdminConsole, { AdminRepo } from "@/components/AdminConsole";
 import VoxelCore from "@/components/VoxelCore";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const repos = (await sql`
-    SELECT id, name, slug, repo_url, subdomain, category, status, is_featured, stars
-    FROM repositories
-    ORDER BY status DESC, id DESC
-  `) as AdminRepo[];
+  const col = await getReposCollection();
+  const docs = await col.find({}).sort({ status: -1, _id: -1 }).toArray();
+
+  const repos: AdminRepo[] = docs.map((d) => ({
+    id: d._id.toString(),
+    name: String(d.name ?? ""),
+    slug: String(d.slug ?? ""),
+    repo_url: String(d.repo_url ?? ""),
+    subdomain: d.subdomain ? String(d.subdomain) : null,
+    category: String(d.category ?? "core"),
+    status: String(d.status ?? "pending"),
+    is_featured: Boolean(d.is_featured),
+    stars: Number(d.stars ?? 0),
+  }));
 
   return (
     <div className="min-h-screen flex flex-col relative">

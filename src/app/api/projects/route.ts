@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { getReposCollection } from "@/lib/db";
 
 export async function POST(req: Request) {
   try {
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     }
 
     const ghData = await ghRes.json();
+    const col = await getReposCollection();
 
     const initialStatus = "pending";
     const slug = repoName.toLowerCase().replace(/[^a-z0-9-]/g, "-");
@@ -28,33 +29,31 @@ export async function POST(req: Request) {
       ? subdomain.trim().replace(/^https?:\/\//, "")
       : `${slug}.openminds.dev`;
 
-    await sql`
-      INSERT INTO repositories (
-        github_id, slug, name, description, category, language, license,
-        stars, forks, open_issues, repo_url, subdomain, install_cmd,
-        latest_release, is_featured, status, submitted_by
-      )
-      VALUES (
-        ${ghData.id},
-        ${slug},
-        ${ghData.name},
-        ${ghData.description || "Open-source project submitted to OpenMinds."},
-        ${category || "core"},
-        ${ghData.language || "Multi"},
-        ${ghData.license?.spdx_id || "MIT"},
-        ${ghData.stargazers_count || 0},
-        ${ghData.forks_count || 0},
-        ${ghData.open_issues_count || 0},
-        ${ghData.html_url},
-        ${cleanSubdomain},
-        ${installCmd?.trim() || null},
-        'v1.0.0',
-        false,
-        ${initialStatus},
-        ${null}
-      )
-      ON CONFLICT (github_id) DO NOTHING
-    `;
+    await col.updateOne(
+      { github_id: ghData.id },
+      {
+        $setOnInsert: {
+          github_id: ghData.id,
+          slug,
+          name: ghData.name,
+          description: ghData.description || "Open-source project submitted to OpenMinds.",
+          category: category || "core",
+          language: ghData.language || "Multi",
+          license: ghData.license?.spdx_id || "MIT",
+          stars: ghData.stargazers_count || 0,
+          forks: ghData.forks_count || 0,
+          open_issues: ghData.open_issues_count || 0,
+          repo_url: ghData.html_url,
+          subdomain: cleanSubdomain,
+          install_cmd: installCmd?.trim() || null,
+          latest_release: "v1.0.0",
+          is_featured: false,
+          status: initialStatus,
+          created_at: new Date(),
+        },
+      },
+      { upsert: true }
+    );
 
     return NextResponse.json({ status: initialStatus, slug }, { status: 201 });
   } catch (err) {
