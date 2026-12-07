@@ -13,13 +13,13 @@ export async function GET() {
       headers.Authorization = `Bearer ${ghToken}`;
     }
 
-    let res = await fetch(`https://github.com{org}/repos?per_page=100&type=public`, {
+    let res = await fetch(`https://api.github.com/orgs/openmindsdev/repos?per_page=100&type=public`, {
       headers,
       cache: "no-store",
     });
 
     if (!res.ok) {
-      res = await fetch(`https://github.com{org}/repos?per_page=100&type=public`, {
+      res = await fetch(`https://api.github.com/orgs/openmindsdev/repos?per_page=100&type=public`, {
         headers,
         cache: "no-store",
       });
