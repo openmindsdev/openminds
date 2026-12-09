@@ -123,7 +123,6 @@ export default async function HomePage() {
           <div className="flex items-center gap-6">
             <Link href="/store" className="hover:text-[var(--ink-main)]">STORE</Link>
             <Link href="/submit" className="hover:text-[var(--ink-main)]">PUBLISH</Link>
-            <Link href="/admin" className="hover:text-[var(--ink-main)]">ADMIN</Link>
           </div>
         </div>
       </footer>
